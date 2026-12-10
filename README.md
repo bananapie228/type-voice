@@ -6,6 +6,7 @@ Speech is turned into text on your Mac by Apple's on-device dictation model.
 
 - **Right Option to talk:** hold it and speak, or tap it to start and tap again to finish
 - **Russian and English:** the language follows your keyboard layout, or pick one in the menu
+- **Punctuation in both:** Apple's Russian dictation model has none, so Apple Intelligence adds it, and TypeVoice checks that it didn't change a single word
 - **Clean Up Text** (optional): removes "um" and "uh" in English with Apple Intelligence, and "э", "мм" and similar in Russian
 - **Works in any app:** pastes the text at the cursor, then puts your clipboard back
 - **Lives in the menu bar**, no Dock icon
@@ -15,7 +16,7 @@ Speech is turned into text on your Mac by Apple's on-device dictation model.
 
 - macOS 26 or later
 - A Mac with Apple silicon
-- Clean Up Text for English needs Apple Intelligence turned on. Apple Intelligence doesn't support Russian, so Russian cleanup uses a word list instead
+- Apple Intelligence turned on, for Clean Up Text in English and for punctuation in Russian. Without it, English still has punctuation, and Russian gets only a capital letter and a full stop
 
 ## Install
 
@@ -69,7 +70,7 @@ open TypeVoice.app
 `setup-signing.sh` creates a local certificate, so macOS keeps TypeVoice's permissions across rebuilds.
 Each build asks for your keychain password: click **Allow**, not **Always Allow** ([why](#privacy--security)).
 
-Self-checks for the key gesture, the language choice and the Russian cleanup:
+Self-checks for the key gesture, the language choice and the Russian cleanup and punctuation:
 
 ```bash
 ./build.sh && TypeVoice.app/Contents/MacOS/TypeVoice --check
@@ -80,7 +81,7 @@ Self-checks for the key gesture, the language choice and the Russian cleanup:
 An app that hears your microphone and can press keys for you deserves suspicion, so here is exactly what TypeVoice can and can't do.
 
 - **The microphone is on only while you dictate.** Recording starts when you press right Option and stops when you finish or cancel.
-- **Speech stays on your Mac.** Apple's on-device dictation model turns it into text. English cleanup uses Apple Intelligence's on-device model, not Private Cloud Compute. TypeVoice has no network code and never sends audio or text anywhere.
+- **Speech stays on your Mac.** Apple's on-device dictation model turns it into text. English cleanup and Russian punctuation use Apple Intelligence's on-device model, not Private Cloud Compute. TypeVoice has no network code and never sends audio or text anywhere.
 - **Only one key is watched.** A listen-only event tap tells TypeVoice when right Option goes down or up, and that some other key was pressed (which cancels a recording). Key codes are used only to tell right Option apart from other keys. TypeVoice never reads the characters you type and never logs keys.
 - **It presses exactly one shortcut.** Accessibility access lets an app send keystrokes. TypeVoice sends only ⌘V, right after you dictate, to paste your text.
 - **Your clipboard comes back.** TypeVoice saves the clipboard, pastes, and puts the saved contents back half a second later. The dictated text is marked as transient, so clipboard managers skip it.

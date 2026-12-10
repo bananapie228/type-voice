@@ -92,6 +92,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         overlay.show(language.badge, meter: true)
         do {
             try await recognizer.start(language)
+            // The model's first reply after a while takes seconds: load it while you talk, if it will be used.
+            if language == .russian || defaults.bool(forKey: "cleanUp") { Cleanup.prewarm() }
             recordingLanguage = language
             recording = true
             refresh()
@@ -108,8 +110,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         overlay.show("…", meter: false)
         do {
             var text = try await recognizer.finish()
-            if defaults.bool(forKey: "cleanUp") {
-                text = recordingLanguage == .russian ? Cleanup.russianFillers(text) : await Cleanup.english(text)
+            let cleanUp = defaults.bool(forKey: "cleanUp")
+            if recordingLanguage == .russian {
+                if cleanUp { text = Cleanup.russianFillers(text) }
+                text = await Cleanup.russianPunctuation(text)
+            } else if cleanUp {
+                text = await Cleanup.english(text)
             }
             overlay.hide()
             if text.isEmpty { return }

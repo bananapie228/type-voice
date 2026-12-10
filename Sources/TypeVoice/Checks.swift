@@ -46,5 +46,16 @@ func runChecks() {
     expect(Cleanup.russianFillers("Эмма и Мэри ммоделируют"), "Эмма и Мэри ммоделируют", "fillers only as whole words")
     expect(Cleanup.russianFillers("мм"), "", "only a filler")
 
+    // Russian punctuation from the model is accepted only if it kept every word.
+    expect(Cleanup.sameWords("слушай я думаю что да", "Слушай, я думаю, что да."), true, "punctuation only")
+    expect(Cleanup.sameWords("как у тебя дела", "Я пишу: «как у тебя дела?»"), false, "added words")
+    expect(Cleanup.sameWords("в три часа", "в 3 часа"), false, "changed word")
+    expect(Cleanup.sameWords("мы встретимся", "мы"), false, "dropped word")
+
+    // Without the model: capital letter and a full stop.
+    expect(Cleanup.basicSentence("привет как дела"), "Привет как дела.", "capital and full stop")
+    expect(Cleanup.basicSentence("как дела?"), "Как дела?", "keeps a question mark")
+    expect(Cleanup.basicSentence(""), "", "empty stays empty")
+
     print("All checks passed.")
 }
