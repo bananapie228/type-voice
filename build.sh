@@ -10,6 +10,8 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS"
 cp "$(swift build -c release --arch arm64 --show-bin-path)/TypeVoice" "$APP/Contents/MacOS/"
 cp Info.plist "$APP/Contents/"
+mkdir -p "$APP/Contents/Resources"
+cp AppIcon.icns "$APP/Contents/Resources/"
 IDENTITY="TypeVoice Local Signing"
 if security find-certificate -c "$IDENTITY" >/dev/null 2>&1; then
     # Stable identity: macOS keeps TypeVoice's permissions across rebuilds.
