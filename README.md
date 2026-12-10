@@ -105,6 +105,8 @@ An app that hears your microphone and can press keys for you deserves suspicion,
 - **Signing key.** macOS ties the permissions to the app's signing certificate. Anyone who can use your "TypeVoice Local Signing" key could sign another program as TypeVoice and inherit its microphone, Input Monitoring and Accessibility access. That is why the key asks for your keychain password every time. Keep clicking **Allow**, not **Always Allow**. To remove it, delete "TypeVoice Local Signing" in Keychain Access.
 - **Not notarized by Apple.** TypeVoice is signed with a self-signed certificate, not an Apple Developer ID, so macOS asks you to approve the first launch. Download only from this repository's Releases page and check the certificate as shown in [Install](#install), or build from source yourself.
 
+Found a security problem? Please [report it privately](https://github.com/bananapie228/type-voice/security/advisories/new), not in a public issue. See [SECURITY.md](SECURITY.md).
+
 ## License
 
 [MIT](LICENSE)
