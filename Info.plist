@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleExecutable</key>
+    <string>TypeVoice</string>
+    <key>CFBundleIdentifier</key>
+    <string>local.typevoice</string>
+    <key>CFBundleName</key>
+    <string>TypeVoice</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>CFBundleShortVersionString</key>
+    <string>0.1.0</string>
+    <key>LSMinimumSystemVersion</key>
+    <string>26.0</string>
+    <key>LSUIElement</key>
+    <true/>
+    <key>NSMicrophoneUsageDescription</key>
+    <string>TypeVoice listens only while you hold or tap the right Option key, and turns your speech into text on this Mac.</string>
+    <key>NSSpeechRecognitionUsageDescription</key>
+    <string>TypeVoice turns your speech into text with Apple's on-device dictation model. Nothing is sent anywhere.</string>
+</dict>
+</plist>

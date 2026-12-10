@@ -1,0 +1,50 @@
+import Foundation
+
+/// `TypeVoice --check`: self-checks for the logic that doesn't need a microphone or other apps.
+/// The Command Line Tools ship no test framework plugin, so these run inside the app binary.
+func runChecks() {
+    func expect<T: Equatable>(_ got: T, _ want: T, _ what: String, line: Int = #line) {
+        precondition(got == want, "\(what): got \(got), want \(want) (Checks.swift:\(line))")
+    }
+
+    // Hold right Option: push-to-talk.
+    var g = Gesture()
+    expect(g.optionDown(at: 0), .start, "hold: press starts")
+    expect(g.optionUp(at: 1.0), .finish, "hold: release finishes")
+
+    // Tap right Option: toggle, the next press finishes.
+    g = Gesture()
+    expect(g.optionDown(at: 0), .start, "tap: press starts")
+    expect(g.optionUp(at: 0.1), nil, "tap: quick release keeps recording")
+    expect(g.otherKey(), nil, "tap: typing while toggled on doesn't cancel")
+    expect(g.optionDown(at: 5), .finish, "tap: next press finishes")
+    expect(g.optionUp(at: 5.1), nil, "tap: release after finishing does nothing")
+    expect(g.optionDown(at: 9), .start, "tap: a later press starts again")
+
+    // Option+key types a special character: not dictation.
+    g = Gesture()
+    expect(g.optionDown(at: 0), .start, "combo: press starts")
+    expect(g.otherKey(), .cancel, "combo: another key cancels")
+    expect(g.optionUp(at: 0.1), nil, "combo: release after cancel does nothing")
+    expect(g.otherKey(), nil, "combo: plain typing does nothing")
+
+    // Dictation language: the menu choice wins, otherwise the keyboard layout decides.
+    expect(DictationLanguage.pick(choice: nil, layoutLanguages: ["ru"]), .russian, "Russian layout")
+    expect(DictationLanguage.pick(choice: nil, layoutLanguages: ["en"]), .english, "English layout")
+    expect(DictationLanguage.pick(choice: nil, layoutLanguages: ["kk", "ru"]), .english, "other layouts: English")
+    expect(DictationLanguage.pick(choice: nil, layoutLanguages: []), .english, "unknown layout: English")
+    expect(DictationLanguage.pick(choice: .english, layoutLanguages: ["ru"]), .english, "menu choice beats layout")
+    expect(DictationLanguage.pick(choice: .russian, layoutLanguages: ["en"]), .russian, "menu choice beats layout")
+
+    // Russian cleanup: drop hesitation sounds, keep real words and punctuation tidy.
+    expect(Cleanup.russianFillers("Э, я думаю, мм, что да."), "Я думаю, что да.", "fillers at start and middle")
+    expect(Cleanup.russianFillers("Привет. Эээ, как дела?"), "Привет. Как дела?", "filler at sentence start")
+    expect(Cleanup.russianFillers("Это так, э-э, странно"), "Это так, странно", "hyphenated filler")
+    expect(Cleanup.russianFillers("Да, мм."), "Да.", "filler before the full stop")
+    expect(Cleanup.russianFillers("Хм, а может быть"), "А может быть", "хм goes, the word а stays")
+    expect(Cleanup.russianFillers("Ну это мой дом, а не твой."), "Ну это мой дом, а не твой.", "real words stay")
+    expect(Cleanup.russianFillers("Эмма и Мэри ммоделируют"), "Эмма и Мэри ммоделируют", "fillers only as whole words")
+    expect(Cleanup.russianFillers("мм"), "", "only a filler")
+
+    print("All checks passed.")
+}

@@ -1,0 +1,4 @@
+.build/
+.swiftpm/
+TypeVoice.app/
+.DS_Store
