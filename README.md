@@ -20,7 +20,22 @@ Speech is turned into text on your Mac by Apple's on-device dictation model.
 
 ## Install
 
-There's no release yet. [Build from source](#build-from-source).
+1. Download `TypeVoice.zip` from the [latest release](https://github.com/bananapie228/type-voice/releases/latest) and unzip it.
+2. Move **TypeVoice** to your **Applications** folder.
+3. Open it. macOS warns that it can't verify the developer, because TypeVoice is free and isn't notarized by Apple.
+   Click **Done**, then go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway** next to TypeVoice.
+
+Releases are signed with the project's self-signed certificate, so macOS keeps TypeVoice's permissions when you update.
+To check that your copy is the official build, run:
+
+```bash
+codesign -d -r- /Applications/TypeVoice.app
+```
+
+The output should end with `certificate leaf = H"7bf7c0b6cf2d0d0177fce2a2d33ed90ef0a33489"`.
+If it doesn't, the app wasn't built by this project: delete it.
+
+Or [build from source](#build-from-source).
 
 ## First launch
 
@@ -88,7 +103,7 @@ An app that hears your microphone and can press keys for you deserves suspicion,
 - **No App Sandbox.** macOS doesn't let sandboxed apps send keystrokes to other apps, so TypeVoice can't use the sandbox. It runs with the hardened runtime and asks only for the microphone entitlement (`TypeVoice.entitlements`).
 - **Small, auditable code.** A few hundred lines of Swift in `Sources/`. Read it before you build.
 - **Signing key.** macOS ties the permissions to the app's signing certificate. Anyone who can use your "TypeVoice Local Signing" key could sign another program as TypeVoice and inherit its microphone, Input Monitoring and Accessibility access. That is why the key asks for your keychain password every time. Keep clicking **Allow**, not **Always Allow**. To remove it, delete "TypeVoice Local Signing" in Keychain Access.
-- **Not notarized by Apple.** TypeVoice is signed with a self-signed certificate, not an Apple Developer ID, so macOS asks you to approve the first launch.
+- **Not notarized by Apple.** TypeVoice is signed with a self-signed certificate, not an Apple Developer ID, so macOS asks you to approve the first launch. Download only from this repository's Releases page and check the certificate as shown in [Install](#install), or build from source yourself.
 
 ## License
 
