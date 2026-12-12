@@ -57,5 +57,33 @@ func runChecks() {
     expect(Cleanup.basicSentence("как дела?"), "Как дела?", "keeps a question mark")
     expect(Cleanup.basicSentence(""), "", "empty stays empty")
 
+    // Live text: the recognizer resends a growing phrase; a later result replaces any it overlaps.
+    var t = Transcript()
+    t.update(start: 0, end: 0.4, text: "Привет")
+    t.update(start: 0, end: 1.3, text: "Привет это")
+    expect(t.text, "Привет это", "a growing phrase replaces itself")
+    t.update(start: 0, end: 7.3, text: " Привет это всё")
+    expect(t.text, "Привет это всё", "no leading space")
+    t = Transcript()
+    t.update(start: 0, end: 1, text: "Hello.")
+    t.update(start: 1.5, end: 2, text: " How")
+    t.update(start: 1.5, end: 2.5, text: " How are you")
+    expect(t.text, "Hello. How are you", "phrases after a pause are added")
+    t.update(start: 0, end: 3, text: " Hello. How are you?")
+    expect(t.text, "Hello. How are you?", "a result covering both replaces both")
+
+    // Live typing: keep what's already right, erase and retype only the changed end.
+    func edit(_ from: String, _ to: String) -> String {
+        let e = LiveTyper.edit(from: from, to: to)
+        return "\(e.delete)|\(e.insert)"
+    }
+    expect(edit("", "Привет"), "0|Привет", "first word")
+    expect(edit("Привет это провер", "Привет это проверка"), "0|ка", "word grows")
+    expect(edit("Привет это 10-е", "Привет это 10 декабря"), "2| декабря", "word changes")
+    expect(edit("today has been", "today. I've been"), "9|. I've been", "punctuation arrives")
+    expect(edit("привет", "Привет."), "6|Привет.", "capital letter at the start")
+    expect(edit("hello", ""), "5|", "erase everything")
+    expect(edit("same", "same"), "0|", "nothing to do")
+
     print("All checks passed.")
 }

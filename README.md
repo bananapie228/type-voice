@@ -8,7 +8,8 @@ Speech is turned into text on your Mac by Apple's on-device dictation model.
 - **Russian and English:** the language follows your keyboard layout, or pick one in the menu
 - **Punctuation in both:** Apple's Russian dictation model has none, so Apple Intelligence adds it, and TypeVoice checks that it didn't change a single word
 - **Clean Up Text** (optional): removes "um" and "uh" in English with Apple Intelligence, and "э", "мм" and similar in Russian
-- **Works in any app:** pastes the text at the cursor, then puts your clipboard back
+- **See it as you speak:** words appear at the cursor while you talk, then get their final punctuation when you finish
+- **Works in any app**, without touching your clipboard
 - **Lives in the menu bar**, no Dock icon
 - **Private:** no account, no server, no network code. See [Privacy & Security](#privacy--security)
 
@@ -43,7 +44,7 @@ TypeVoice needs three permissions. macOS asks for each one; you can also open th
 
 1. **Microphone:** to hear you. TypeVoice records only while you hold or tap the right Option key.
 2. **Input Monitoring:** to notice the right Option key in other apps.
-3. **Accessibility:** to paste the text. This is the permission that lets TypeVoice press ⌘V for you.
+3. **Accessibility:** to type the text. This is the permission that lets TypeVoice press keys for you.
 
 Turn on **TypeVoice** in **System Settings → Privacy & Security** under **Input Monitoring** and **Accessibility**.
 The menu bar icon switches from ⚠ to a microphone once everything is allowed.
@@ -56,9 +57,11 @@ Large downloads may wait until your Mac is connected to power.
 
 ## How to use
 
-- **Hold** right Option, speak, and release. The text appears where the cursor is.
+- **Hold** right Option, speak, and release. The text appears where the cursor is while you talk; when you finish, it's replaced with the final version, with punctuation and cleanup.
 - **Tap** right Option to start, speak as long as you like, then tap it again to finish.
 - **Option + another key** still types special characters as usual. Pressing another key while right Option is held cancels the recording.
+- **Esc** while holding right Option cancels and erases what was typed.
+- If you click or type while dictating, TypeVoice leaves what it typed alone and continues at the new cursor, without the final rewrite.
 
 While you talk, a small pill near the bottom of the screen shows the language and the microphone level.
 
@@ -66,7 +69,8 @@ While you talk, a small pill near the bottom of the screen shows the language an
 
 - **Language ▸**: **Follow Keyboard Layout** (Russian for a Russian layout, English for any other), **English** or **Russian**
 - **Download … Speech Model**: shown until the model for that language is installed
-- **Clean Up Text**: tidy the text before pasting it (on by default)
+- **Type While Speaking**: type the words as you say them (on by default). Turn it off to paste the finished text at once, for apps where live typing misbehaves
+- **Clean Up Text**: tidy the text when you finish (on by default)
 - **Open at Login**: start TypeVoice when you log in
 - **Quit**
 
@@ -97,9 +101,9 @@ An app that hears your microphone and can press keys for you deserves suspicion,
 
 - **The microphone is on only while you dictate.** Recording starts when you press right Option and stops when you finish or cancel.
 - **Speech stays on your Mac.** Apple's on-device dictation model turns it into text. English cleanup and Russian punctuation use Apple Intelligence's on-device model, not Private Cloud Compute. TypeVoice has no network code and never sends audio or text anywhere.
-- **Only one key is watched.** A listen-only event tap tells TypeVoice when right Option goes down or up, and that some other key was pressed (which cancels a recording). Key codes are used only to tell right Option apart from other keys. TypeVoice never reads the characters you type and never logs keys.
-- **It presses exactly one shortcut.** Accessibility access lets an app send keystrokes. TypeVoice sends only ⌘V, right after you dictate, to paste your text.
-- **Your clipboard comes back.** TypeVoice saves the clipboard, pastes, and puts the saved contents back half a second later. The dictated text is marked as transient, so clipboard managers skip it.
+- **Only one key is watched.** A listen-only event tap tells TypeVoice when right Option goes down or up, that some other key was pressed (which cancels a recording), and that you clicked (so it stops editing what it typed). Key codes are used only to tell right Option and Esc apart from other keys. TypeVoice never reads the characters you type and never logs keys.
+- **It types only your dictation.** Accessibility access lets an app send keystrokes. While you dictate, TypeVoice types the recognized text and presses Backspace only to erase what it typed itself, to fix a word or rewrite it with punctuation. It never sends shortcuts, except ⌘V when Type While Speaking is off.
+- **Your clipboard comes back.** With Type While Speaking off, TypeVoice pastes: it saves the clipboard, pastes, and puts the saved contents back half a second later. The dictated text is marked as transient, so clipboard managers skip it.
 - **No App Sandbox.** macOS doesn't let sandboxed apps send keystrokes to other apps, so TypeVoice can't use the sandbox. It runs with the hardened runtime and asks only for the microphone entitlement (`TypeVoice.entitlements`).
 - **Small, auditable code.** A few hundred lines of Swift in `Sources/`. Read it before you build.
 - **Signing key.** macOS ties the permissions to the app's signing certificate. Anyone who can use your "TypeVoice Local Signing" key could sign another program as TypeVoice and inherit its microphone, Input Monitoring and Accessibility access. That is why the key asks for your keychain password every time. Keep clicking **Allow**, not **Always Allow**. To remove it, delete "TypeVoice Local Signing" in Keychain Access.

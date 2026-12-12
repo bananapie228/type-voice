@@ -19,6 +19,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var listening = false
     private var recording = false
     private var recordingLanguage = DictationLanguage.english
+    /// Set from the start of a dictation until its final text is typed, while Type While Speaking is on.
+    private var typer: LiveTyper?
     /// Actions run one after another, so a quick press-and-cancel can't overtake a start that's still setting up.
     private var queue: Task<Void, Never>?
     private var downloads: [DictationLanguage: Progress] = [:]
@@ -31,10 +33,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        defaults.register(defaults: ["cleanUp": true])
+        defaults.register(defaults: ["cleanUp": true, "typeLive": true])
         menu.delegate = self
         statusItem.menu = menu
         recognizer.onLevel = { [weak self] level in self?.overlay.setLevel(level) }
+        recognizer.onText = { [weak self] text in self?.typer?.show(text) }
 
         AVAudioApplication.requestRecordPermission { _ in }
         _ = Paster.hasAccess(prompt: true)
@@ -67,15 +70,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         case .rightOptionDown: action = gesture.optionDown(at: now)
         case .rightOptionUp: action = gesture.optionUp(at: now)
         case .otherKey: action = gesture.otherKey()
+        case .click: action = nil
         }
-        guard let action else { return }
+        guard let action else {
+            // Any other key or a click may move the cursor or switch apps: stop touching what's typed.
+            if case .rightOptionUp = event { return }
+            typer?.handOver()
+            return
+        }
+        let eraseTyped = !event.changesText
         let previous = queue
         queue = Task {
             await previous?.value
             switch action {
             case .start: await start()
             case .finish: await finish()
-            case .cancel: await cancel()
+            case .cancel: await cancel(erase: eraseTyped)
             }
         }
     }
@@ -90,6 +100,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             return
         }
         overlay.show(language.badge, meter: true)
+        typer = defaults.bool(forKey: "typeLive") && Paster.hasAccess(prompt: false) ? LiveTyper() : nil
         do {
             try await recognizer.start(language)
             // The model's first reply after a while takes seconds: load it while you talk, if it will be used.
@@ -98,6 +109,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             recording = true
             refresh()
         } catch {
+            typer = nil
             await recognizer.cancel()
             flash(error.localizedDescription)
         }
@@ -108,8 +120,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         recording = false
         refresh()
         overlay.show("…", meter: false)
+        defer { typer = nil }
         do {
             var text = try await recognizer.finish()
+            typer?.show(text)  // the last words now; punctuation and cleanup follow
             let cleanUp = defaults.bool(forKey: "cleanUp")
             if recordingLanguage == .russian {
                 if cleanUp { text = Cleanup.russianFillers(text) }
@@ -118,6 +132,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 text = await Cleanup.english(text)
             }
             overlay.hide()
+            if let typer {
+                // Rewrite with the final text, unless you clicked or typed: then TypeVoice can't find its text.
+                guard typer.ownsAllText else { return }
+                await Paster.waitForOptionRelease()
+                return typer.show(text)
+            }
             if text.isEmpty { return }
             guard Paster.hasAccess(prompt: false) else { return flash("Allow Accessibility to paste") }
             await Paster.waitForOptionRelease()
@@ -127,9 +147,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
-    private func cancel() async {
+    /// `erase`: remove what was typed live. Not after a key that may itself have typed or moved the cursor.
+    private func cancel(erase: Bool) async {
         guard recording else { return }
         recording = false
+        if erase { typer?.erase() }
+        typer = nil
         await recognizer.cancel()
         overlay.hide()
         refresh()
@@ -182,7 +205,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.removeAllItems()
         if !micAllowed { add("⚠︎ Allow Microphone Access…", #selector(openMicSettings)) }
         if !listening { add("⚠︎ Allow Input Monitoring (Right ⌥ Key)…", #selector(openInputMonitoringSettings)) }
-        if !canPaste { add("⚠︎ Allow Accessibility (Pasting Text)…", #selector(openAccessibilitySettings)) }
+        if !canPaste { add("⚠︎ Allow Accessibility (Typing Text)…", #selector(openAccessibilitySettings)) }
         menu.addItem(withTitle: "Hold Right ⌥ to dictate, or tap it to start and stop", action: nil, keyEquivalent: "")
             .isEnabled = false
         menu.addItem(.separator())
@@ -203,6 +226,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 add("Download \(language.title) Speech Model", #selector(downloadModel(_:))).representedObject = language.rawValue
             }
         }
+        add("Type While Speaking", #selector(toggleTypeLive), on: defaults.bool(forKey: "typeLive"))
+            .toolTip = "Off: the text is pasted at once when you finish."
         let cleanUp = add("Clean Up Text", #selector(toggleCleanUp), on: defaults.bool(forKey: "cleanUp"))
         cleanUp.toolTip = Cleanup.canCleanEnglish
             ? "Russian: removes э, мм and similar. English: Apple Intelligence removes filler words and fixes punctuation."
@@ -235,6 +260,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func toggleCleanUp() {
         defaults.set(!defaults.bool(forKey: "cleanUp"), forKey: "cleanUp")
+        refresh()
+    }
+
+    @objc private func toggleTypeLive() {
+        defaults.set(!defaults.bool(forKey: "typeLive"), forKey: "typeLive")
         refresh()
     }
 

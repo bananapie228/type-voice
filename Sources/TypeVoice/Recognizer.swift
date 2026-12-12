@@ -11,15 +11,18 @@ final class Recognizer {
 
     /// Microphone loudness, 0...1, while recording.
     var onLevel: ((Float) -> Void)?
+    /// Everything recognized so far, updated while you talk. Words near the end may still change.
+    var onText: ((String) -> Void)?
 
     private let engine = AVAudioEngine()
     private var input: AsyncStream<AnalyzerInput>.Continuation?
     private var analyzer: SpeechAnalyzer?
-    private var transcript: Task<String, Error>?
+    private var results: Task<String, Error>?
+    private var heardAudio = false
 
     static func module(_ language: DictationLanguage) -> DictationTranscriber {
         DictationTranscriber(locale: language.locale, contentHints: [.shortForm], transcriptionOptions: [.punctuation],
-                             reportingOptions: [], attributeOptions: [])
+                             reportingOptions: [.volatileResults], attributeOptions: [])
     }
 
     static func isInstalled(_ language: DictationLanguage) async -> Bool {
@@ -44,6 +47,7 @@ final class Recognizer {
 
         let (stream, input) = AsyncStream.makeStream(of: AnalyzerInput.self)
         self.input = input
+        heardAudio = false
         engine.inputNode.installTap(onBus: 0, bufferSize: 4096, format: mic) { [weak self] buffer, _ in
             let capacity = AVAudioFrameCount(Double(buffer.frameLength) * format.sampleRate / mic.sampleRate) + 1
             guard let converted = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: capacity) else { return }
@@ -56,17 +60,24 @@ final class Recognizer {
             }
             input.yield(AnalyzerInput(buffer: converted))
             let level = Self.level(buffer)
-            DispatchQueue.main.async { self?.onLevel?(level) }
+            DispatchQueue.main.async {
+                self?.heardAudio = true
+                self?.onLevel?(level)
+            }
         }
         engine.prepare()
         try engine.start()  // audio buffers in the stream until the analyzer is ready, so no words are lost
 
         let analyzer = SpeechAnalyzer(modules: [transcriber])
         self.analyzer = analyzer
-        transcript = Task {
-            var text = ""
-            for try await result in transcriber.results { text += String(result.text.characters) }
-            return text
+        results = Task { [weak self] in
+            var transcript = Transcript()
+            for try await result in transcriber.results {
+                transcript.update(start: result.range.start.seconds, end: result.range.end.seconds,
+                                  text: String(result.text.characters))
+                self?.onText?(transcript.text)
+            }
+            return transcript.text
         }
         try await analyzer.start(inputSequence: stream)
     }
@@ -74,19 +85,24 @@ final class Recognizer {
     /// Stops recording and returns everything that was said.
     func finish() async throws -> String {
         stopAudio()
+        // With no audio at all, the analyzer never ends its results (a very quick double press does this).
+        guard heardAudio else {
+            await cancel()
+            return ""
+        }
         try await analyzer?.finalizeAndFinishThroughEndOfInput()
-        let text = try await transcript?.value ?? ""
+        let text = try await results?.value ?? ""
         analyzer = nil
-        transcript = nil
-        return text.trimmingCharacters(in: .whitespacesAndNewlines)
+        results = nil
+        return text
     }
 
     func cancel() async {
         stopAudio()
         await analyzer?.cancelAndFinishNow()
-        transcript?.cancel()
+        results?.cancel()
         analyzer = nil
-        transcript = nil
+        results = nil
     }
 
     private func stopAudio() {
@@ -102,5 +118,21 @@ final class Recognizer {
         var sum: Float = 0
         for i in 0..<Int(buffer.frameLength) { sum += samples[i] * samples[i] }
         return min(1, (sum / Float(buffer.frameLength)).squareRoot() * 8)
+    }
+}
+
+/// The text so far, built from the recognizer's results. Each result covers a stretch of audio and is resent
+/// as it grows or gets corrected, so a newer result replaces every older one it overlaps.
+struct Transcript {
+    private var parts: [(start: Double, end: Double, text: String)] = []
+
+    mutating func update(start: Double, end: Double, text: String) {
+        parts.removeAll { $0.start < end && start < $0.end || $0.start == start }
+        parts.append((start, end, text))
+        parts.sort { $0.start < $1.start }
+    }
+
+    var text: String {
+        parts.map(\.text).joined().trimmingCharacters(in: .whitespacesAndNewlines)
     }
 }

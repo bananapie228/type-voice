@@ -21,8 +21,8 @@ TypeVoice is maintained by one person. You'll get a reply within 7 days. Once a 
 In scope:
 
 - anything that lets TypeVoice or another program record audio when you aren't dictating, or send your speech or text off your Mac
-- anything that makes TypeVoice read or log the keys you type, or press keys other than ⌘V
-- dictated text that can make TypeVoice do something other than paste it, for example through the Apple Intelligence cleanup
+- anything that makes TypeVoice read or log the keys you type, press shortcuts, or erase text it didn't type itself
+- dictated text that can make TypeVoice do something other than type it, for example through the Apple Intelligence cleanup
 - clipboard contents that leak or aren't restored after a paste
 - release integrity: a build or zip on the Releases page that wasn't signed with the project's certificate
 
