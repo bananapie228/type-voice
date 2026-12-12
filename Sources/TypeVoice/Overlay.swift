@@ -50,21 +50,28 @@ final class Overlay {
         panel.orderFrontRegardless()
     }
 
-    func setLevel(_ level: Float) { meter.level = CGFloat(level) }
+    /// Rises at once, falls gently, so the meter doesn't flicker between words.
+    func setLevel(_ level: Float) { meter.level = max(CGFloat(level), meter.level - 0.12) }
 
     func hide() { panel.orderOut(nil) }
 }
 
-/// Five bars that rise with the microphone level.
+/// Five bars that rise with the microphone level, each a little differently, so it looks like a voice.
 private final class LevelMeter: NSView {
-    var level: CGFloat = 0 { didSet { needsDisplay = true } }
-    private let weights: [CGFloat] = [0.5, 0.8, 1, 0.8, 0.5]
+    var level: CGFloat = 0 {
+        didSet {
+            bars = weights.map { min(1, level * $0 * 1.3 * .random(in: 0.85...1.15)) }
+            needsDisplay = true
+        }
+    }
+    private let weights: [CGFloat] = [0.65, 0.85, 1, 0.85, 0.65]
+    private var bars: [CGFloat] = [0, 0, 0, 0, 0]
 
     override func draw(_ dirtyRect: NSRect) {
         NSColor.systemRed.setFill()
         let barWidth: CGFloat = 4, gap = (bounds.width - barWidth * 5) / 4
-        for (i, weight) in weights.enumerated() {
-            let height = max(barWidth, bounds.height * min(1, level * weight * 1.4))
+        for (i, share) in bars.enumerated() {
+            let height = max(barWidth, bounds.height * share)
             let bar = NSRect(x: CGFloat(i) * (barWidth + gap), y: (bounds.height - height) / 2, width: barWidth, height: height)
             NSBezierPath(roundedRect: bar, xRadius: barWidth / 2, yRadius: barWidth / 2).fill()
         }

@@ -59,7 +59,7 @@ final class Recognizer {
                 return buffer
             }
             input.yield(AnalyzerInput(buffer: converted))
-            let level = Self.level(buffer)
+            let level = Self.loudness(rms: Self.rms(buffer))
             DispatchQueue.main.async {
                 self?.heardAudio = true
                 self?.onLevel?(level)
@@ -112,12 +112,18 @@ final class Recognizer {
         input = nil
     }
 
-    /// Root mean square of the first channel, scaled so normal speech fills most of the meter.
-    nonisolated private static func level(_ buffer: AVAudioPCMBuffer) -> Float {
+    /// Root mean square of the first channel.
+    nonisolated private static func rms(_ buffer: AVAudioPCMBuffer) -> Float {
         guard let samples = buffer.floatChannelData?[0], buffer.frameLength > 0 else { return 0 }
         var sum: Float = 0
         for i in 0..<Int(buffer.frameLength) { sum += samples[i] * samples[i] }
-        return min(1, (sum / Float(buffer.frameLength)).squareRoot() * 8)
+        return (sum / Float(buffer.frameLength)).squareRoot()
+    }
+
+    /// 0...1 for the meter, in decibels like hearing: -55 dB (a quiet room) is empty, -10 dB (shouting) is full.
+    nonisolated static func loudness(rms: Float) -> Float {
+        guard rms > 0 else { return 0 }
+        return min(1, max(0, (20 * log10(rms) + 55) / 45))
     }
 }
 

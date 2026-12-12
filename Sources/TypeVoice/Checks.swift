@@ -85,5 +85,11 @@ func runChecks() {
     expect(edit("hello", ""), "5|", "erase everything")
     expect(edit("same", "same"), "0|", "nothing to do")
 
+    // Level meter: loudness in decibels, so ordinary speech fills about half of it, not a tenth.
+    expect(Recognizer.loudness(rms: 0), 0, "silence")
+    expect(Recognizer.loudness(rms: 0.001), 0, "room noise, -60 dB, stays empty")
+    expect((Recognizer.loudness(rms: 0.02) * 100).rounded(), 47, "quiet speech, -34 dB, about half")
+    expect(Recognizer.loudness(rms: 0.5), 1, "shouting fills it")
+
     print("All checks passed.")
 }
