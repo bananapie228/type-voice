@@ -67,7 +67,9 @@ final class LiveTyper {
                 event.keyboardSetUnicodeString(stringLength: units.count, unicodeString: units)
             }
             event.setIntegerValueField(.eventSourceUserData, value: tag)
-            event.post(tap: .cgSessionEventTap)
+            // Past the point where apps watch the keyboard: keyboard-sound apps don't click for dictation,
+            // and keystroke loggers don't see what you said. The app you're typing in still gets them.
+            event.post(tap: .cgAnnotatedSessionEventTap)
         }
     }
 }
